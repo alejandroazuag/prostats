@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ProStats — EA FC 26 Pro Clubs</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0C0C14;
+  --surface: #13131F;
+  --surface2: #1A1A28;
+  --border: rgba(255,255,255,0.06);
+  --accent: #00E5FF;
+  --green: #00E676;
+  --yellow: #FFD740;
+  --red: #FF4D6D;
+  --purple: #B06EFF;
+  --text: #E8E8F0;
+  --muted: #5A5A78;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:var(--bg); color:var(--text); font-family:'Barlow',sans-serif; min-height:100vh; }
+
+nav {
+  background:rgba(13,13,20,0.97); border-bottom:1px solid var(--border);
+  padding:0 2rem; display:flex; align-items:center; gap:1.5rem; height:56px;
+  position:sticky; top:0; z-index:100;
+}
+.nav-logo { font-family:'Barlow Condensed'; font-size:22px; font-weight:800; letter-spacing:2px; cursor:pointer; }
+.nav-logo span { color:var(--accent); }
+.search-row { flex:1; max-width:500px; display:flex; gap:8px; }
+.search-row input {
+  flex:1; background:var(--surface2); border:1px solid var(--border);
+  border-radius:8px; padding:8px 16px; color:var(--text);
+  font-family:'Barlow'; font-size:14px; outline:none; transition:border-color 0.2s;
+}
+.search-row input:focus { border-color:var(--accent); }
+.search-row input::placeholder { color:var(--muted); }
+.btn {
+  background:var(--accent); color:#000; border:none; border-radius:8px;
+  padding:8px 18px; font-family:'Barlow'; font-weight:700; font-size:13px;
+  cursor:pointer; transition:opacity 0.2s; white-space:nowrap;
+}
+.btn:hover { opacity:0.85; }
+.btn:disabled { opacity:0.4; cursor:not-allowed; }
+.btn-ghost {
+  background:transparent; color:var(--muted); border:1px solid var(--border);
+  border-radius:8px; padding:8px 16px; font-family:'Barlow'; font-size:13px;
+  cursor:pointer; transition:all 0.2s;
+}
+.btn-ghost:hover { border-color:var(--accent); color:var(--accent); }
+
+.content { max-width:900px; margin:0 auto; padding:2rem; }
+
+.club-header {
+  background:var(--surface); border:1px solid var(--border); border-radius:14px;
+  padding:1.5rem; margin-bottom:1.5rem; display:flex; align-items:center; gap:16px;
+}
+.club-crest {
+  width:60px; height:60px; border-radius:12px; flex-shrink:0;
+  background:linear-gradient(135deg,var(--surface2),#0a0a18);
+  border:1px solid rgba(0,229,255,0.15);
+  display:flex; align-items:center; justify-content:center;
+  font-family:'Barlow Condensed'; font-size:24px; font-weight:800; color:var(--accent);
+}
+.club-name { font-family:'Barlow Condensed'; font-size:28px; font-weight:800; letter-spacing:1px; }
+.club-meta { display:flex; gap:8px; margin-top:6px; flex-wrap:wrap; }
+.chip { font-size:11px; font-weight:600; padding:3px 10px; border-radius:99px; letter-spacing:1px; text-transform:uppercase; }
+.chip-cyan { background:rgba(0,229,255,0.1); color:var(--accent); border:1px solid rgba(0,229,255,0.2); }
+.chip-green { background:rgba(0,230,118,0.1); color:var(--green); border:1px solid rgba(0,230,118,0.2); }
+.chip-muted { background:rgba(255,255,255,0.05); color:var(--muted); border:1px solid var(--border); }
+
+.section-title {
+  font-family:'Barlow Condensed'; font-size:15px; letter-spacing:2px;
+  color:var(--muted); text-transform:uppercase; margin-bottom:12px;
+  display:flex; align-items:center; gap:8px;
+}
+.section-title::after { content:''; flex:1; height:1px; background:var(--border); }
+
+.match-card {
+  background:var(--surface); border:1px solid var(--border); border-radius:12px;
+  padding:1rem 1.25rem; margin-bottom:8px;
+  display:grid; grid-template-columns:70px 1fr auto auto;
+  gap:16px; align-items:center; cursor:pointer; transition:all 0.2s;
+}
+.match-card:hover { border-color:rgba(0,229,255,0.25); background:var(--surface2); }
+.match-card.expanded { border-color:rgba(0,229,255,0.4); border-radius:12px 12px 0 0; }
+.match-time { font-size:11px; color:var(--muted); line-height:1.4; }
+.match-time strong { display:block; color:var(--text); font-size:13px; }
+.match-main { }
+.match-teams { font-weight:600; font-size:14px; }
+.match-type { font-size:11px; color:var(--muted); margin-top:3px; }
+.match-score { font-family:'Barlow Condensed'; font-size:24px; font-weight:700; white-space:nowrap; }
+.score-w { color:var(--green); }
+.score-l { color:var(--red); }
+.score-d { color:var(--yellow); }
+.result-pill {
+  width:32px; height:32px; border-radius:8px;
+  display:flex; align-items:center; justify-content:center;
+  font-weight:700; font-size:12px;
+}
+.result-pill.W { background:rgba(0,230,118,0.15); color:var(--green); }
+.result-pill.L { background:rgba(255,77,109,0.15); color:var(--red); }
+.result-pill.D { background:rgba(255,215,64,0.15); color:var(--yellow); }
+
+.match-expand {
+  background:var(--surface2); border:1px solid rgba(0,229,255,0.4);
+  border-top:none; border-radius:0 0 12px 12px;
+  padding:1rem 1.25rem; margin-bottom:8px; display:none;
+}
+.match-expand.open { display:block; }
+.expand-grid { display:grid; grid-template-columns:1fr 1fr; gap:1.5rem; }
+.expand-team-title {
+  font-size:11px; color:var(--muted); text-transform:uppercase;
+  letter-spacing:1px; margin-bottom:8px; font-weight:600;
+}
+.player-row {
+  display:flex; justify-content:space-between; align-items:center;
+  padding:7px 0; border-bottom:1px solid rgba(255,255,255,0.04); font-size:13px;
+}
+.player-row:last-child { border-bottom:none; }
+.player-stats { display:flex; gap:10px; color:var(--muted); font-size:12px; }
+.player-rating { font-family:'Barlow Condensed'; font-size:17px; font-weight:700; }
+
+.home-box { max-width:520px; margin:0 auto; padding:5rem 2rem; text-align:center; }
+.home-box h1 { font-family:'Barlow Condensed'; font-size:56px; font-weight:800; letter-spacing:3px; margin-bottom:6px; }
+.home-box h1 span { color:var(--accent); }
+.home-box p { color:var(--muted); font-size:15px; margin-bottom:2rem; line-height:1.6; }
+.home-search { display:flex; gap:8px; }
+.home-search input {
+  flex:1; background:var(--surface); border:1px solid var(--border);
+  border-radius:10px; padding:14px 18px; color:var(--text);
+  font-family:'Barlow'; font-size:15px; outline:none; transition:border-color 0.2s;
+}
+.home-search input:focus { border-color:var(--accent); }
+.home-search input::placeholder { color:var(--muted); }
+.home-search button {
+  background:var(--accent); color:#000; border:none; border-radius:10px;
+  padding:14px 24px; font-family:'Barlow'; font-weight:700; font-size:14px;
+  cursor:pointer; transition:opacity 0.2s;
+}
+.home-search button:hover { opacity:0.85; }
+.quick { margin-top:1rem; font-size:13px; color:var(--muted); }
+.quick a { color:var(--accent); cursor:pointer; margin:0 6px; }
+.quick a:hover { text-decoration:underline; }
+
+.spinner { width:36px; height:36px; border:2px solid var(--border); border-top-color:var(--accent); border-radius:50%; animation:spin 0.8s linear infinite; margin:0 auto 12px; }
+.state-box { text-align:center; padding:4rem 2rem; }
+.state-icon { font-size:48px; margin-bottom:12px; }
+.state-title { font-family:'Barlow Condensed'; font-size:28px; font-weight:700; margin-bottom:8px; }
+.state-text { font-size:14px; color:var(--muted); }
+
+@keyframes spin { to { transform:rotate(360deg); } }
+@keyframes fadeUp { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+.animate { animation:fadeUp 0.3s ease; }
+
+@media(max-width:600px) {
+  .match-card { grid-template-columns:1fr auto; }
+  .match-time { display:none; }
+  .expand-grid { grid-template-columns:1fr; }
+  .content { padding:1rem; }
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo" onclick="showHome()">PRO<span>STATS</span></div>
+  <div class="search-row">
+    <input id="navInput" type="text" placeholder="Club ID o nombre del club..." onkeydown="if(event.key==='Enter')navSearch()">
+    <button class="btn" onclick="navSearch()">Buscar</button>
+  </div>
+</nav>
+
+<div id="app"></div>
+
+<script>
+let clubId = null;
+let clubName = null;
+let expandedMatch = null;
+
+// ── INIT ──
+window.onload = () => {
+  const match = window.location.pathname.match(/\/club\/(\d+)/);
+  if (match) loadClub(match[1]);
+  else showHome();
+};
+
+// ── API ──
+async function api(path, params) {
+  const qs = new URLSearchParams(params).toString();
+  const res = await fetch(`/api/${path}?${qs}`);
+  if (!res.ok) throw new Error(`Error ${res.status}`);
+  return res.json();
+}
+
+// ── SEARCH ──
+function navSearch() {
+  const v = document.getElementById('navInput').value.trim();
+  if (v) doSearch(v);
+}
+
+async function doSearch(val) {
+  showLoading('Buscando club...');
+  try {
+    if (/^\d+$/.test(val)) {
+      await loadClub(val);
+    } else {
+      const data = await api('allTimeLeaderboard/search', { platform: 'common-gen5', clubName: val });
+      const clubs = Array.isArray(data) ? data : [];
+      if (!clubs.length) throw new Error('Club no encontrado. Prueba con el ID directamente.');
+      await loadClub(clubs[0].clubId || clubs[0].id, clubs[0].clubName || clubs[0].name);
+    }
+  } catch(e) { showError(e.message); }
+}
+
+// ── LOAD CLUB ──
+async function loadClub(id, name) {
+  clubId = String(id);
+  showLoading('Cargando partidos...');
+  window.history.pushState({}, '', `/club/${id}`);
+
+  try {
+    const [leagueRes, playoffRes, statsRes] = await Promise.allSettled([
+      api('clubs/matches', { platform: 'common-gen5', clubIds: id, matchType: 'leagueMatch' }),
+      api('clubs/matches', { platform: 'common-gen5', clubIds: id, matchType: 'playoffMatch' }),
+      api('clubs/overallStats', { platform: 'common-gen5', clubIds: id }),
+    ]);
+
+    const league = leagueRes.status === 'fulfilled' && Array.isArray(leagueRes.value) ? leagueRes.value : [];
+    const playoff = playoffRes.status === 'fulfilled' && Array.isArray(playoffRes.value) ? playoffRes.value : [];
+    const stats = statsRes.status === 'fulfilled' ? (Array.isArray(statsRes.value) ? statsRes.value[0] : statsRes.value) : {};
+
+    clubName = name || stats.clubName || `Club ${id}`;
+    expandedMatch = null;
+
+    renderMatches(league, playoff, stats);
+  } catch(e) { showError(e.message); }
+}
+
+// ── RENDER MATCHES ──
+function renderMatches(league, playoff, stats) {
+  const all = [...league, ...playoff].sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+  const s = stats || {};
+  const gp = parseInt(s.gamesPlayed || 0);
+  const wins = parseInt(s.wins || 0);
+  const losses = parseInt(s.losses || 0);
+  const ties = parseInt(s.ties || 0);
+  const wr = gp > 0 ? Math.round(wins / gp * 100) : 0;
+  const initials = clubName.split(' ').map(w => w[0]).join('').slice(0, 3).toUpperCase();
+
+  let lastText = 'Sin partidos';
+  if (all.length && all[0].timestamp) {
+    const diff = Date.now() - all[0].timestamp * 1000;
+    const h = Math.floor(diff / 3600000);
+    const d = Math.floor(diff / 86400000);
+    lastText = h < 1 ? 'Hace menos de 1h' : h < 24 ? `Hace ${h}h` : `Hace ${d} día${d > 1 ? 's' : ''}`;
+  }
+
+  document.getElementById('app').innerHTML = `
+    <div class="content animate">
+      <div class="club-header">
+        <div class="club-crest">${initials}</div>
+        <div style="flex:1">
+          <div class="club-name">${clubName}</div>
+          <div class="club-meta">
+            <span class="chip chip-cyan">División ${s.currentDivision || s.bestDivision || '—'}</span>
+            <span class="chip chip-green">Último partido: ${lastText}</span>
+            <span class="chip chip-muted">${wins}V ${ties}E ${losses}D · ${wr}% win rate</span>
+            <span class="chip chip-muted">ID: ${clubId}</span>
+          </div>
+        </div>
+        <button class="btn-ghost" onclick="loadClub('${clubId}', '${clubName}')">↺ Actualizar</button>
+      </div>
+
+      <div class="section-title">Últimos partidos de liga (${league.length})</div>
+      ${league.length ? league.map((m, i) => renderMatchCard(m, i, 'L')).join('') : '<div style="color:var(--muted);font-size:13px;padding:1rem 0">Sin partidos de liga</div>'}
+
+      <div class="section-title" style="margin-top:1.5rem">Últimos partidos de playoff (${playoff.length})</div>
+      ${playoff.length ? playoff.map((m, i) => renderMatchCard(m, i, 'P')).join('') : '<div style="color:var(--muted);font-size:13px;padding:1rem 0">Sin partidos de playoff</div>'}
+    </div>
+  `;
+}
+
+function getResult(match) {
+  const clubs = match.clubs || {};
+  const my = clubs[clubId] || {};
+  const opp = Object.entries(clubs).find(([k]) => k !== clubId)?.[1] || {};
+  const mg = parseInt(my.goals || 0);
+  const og = parseInt(opp.goals || 0);
+  return mg > og ? 'W' : mg < og ? 'L' : 'D';
+}
+
+function renderMatchCard(match, idx, type) {
+  const clubs = match.clubs || {};
+  const my = clubs[clubId] || {};
+  const oppEntry = Object.entries(clubs).find(([k]) => k !== clubId);
+  const opp = oppEntry?.[1] || {};
+  const oppName = opp.details?.name || 'Rival';
+  const myG = my.goals ?? '?';
+  const oppG = opp.goals ?? '?';
+  const result = getResult(match);
+  const scoreClass = result === 'W' ? 'score-w' : result === 'L' ? 'score-l' : 'score-d';
+  const key = `${type}_${match.matchId || idx}`;
+  const isExp = expandedMatch === key;
+
+  let timeText = '—';
+  if (match.timestamp) {
+    const diff = Date.now() - match.timestamp * 1000;
+    const h = Math.floor(diff / 3600000);
+    const d = Math.floor(diff / 86400000);
+    timeText = h < 1 ? 'Reciente' : h < 24 ? `${h}h atrás` : `${d}d atrás`;
+  }
+
+  const myPlayers = match.players?.[clubId] || {};
+  const oppPlayers = match.players?.[oppEntry?.[0]] || {};
+
+  const renderPlayers = (players) => {
+    const list = Object.values(players);
+    if (!list.length) return '<div style="color:var(--muted);font-size:13px">Sin datos</div>';
+    return list.map(p => {
+      const r = parseFloat(p.rating || 0);
+      const rColor = r >= 9 ? 'var(--green)' : r >= 7 ? 'var(--accent)' : r >= 5 ? 'var(--yellow)' : 'var(--red)';
+      return `
+        <div class="player-row">
+          <div>
+            <div style="font-weight:500">${p.playername || '—'}</div>
+            <div style="font-size:11px;color:var(--muted)">${p.pos || '—'}</div>
+          </div>
+          <div class="player-stats">
+            <span>⚽ ${p.goals || 0}</span>
+            <span>🎯 ${p.assists || 0}</span>
+            <span>👟 ${p.shots || 0}</span>
+          </div>
+          <div class="player-rating" style="color:${rColor}">${r.toFixed(1)}</div>
+        </div>
+      `;
+    }).join('');
+  };
+
+  return `
+    <div class="match-card ${isExp ? 'expanded' : ''}" onclick="toggle('${key}')">
+      <div class="match-time">
+        <strong>${timeText}</strong>
+        ${type === 'L' ? 'Liga' : 'Playoff'}
+      </div>
+      <div class="match-main">
+        <div class="match-teams">${clubName} <span style="color:var(--muted);font-weight:400">vs</span> ${oppName}</div>
+        <div class="match-type">Click para ver jugadores</div>
+      </div>
+      <div class="match-score ${scoreClass}">${myG} — ${oppG}</div>
+      <div class="result-pill ${result}">${result === 'W' ? 'V' : result === 'L' ? 'D' : 'E'}</div>
+    </div>
+    <div class="match-expand ${isExp ? 'open' : ''}">
+      <div class="expand-grid">
+        <div>
+          <div class="expand-team-title">🟦 ${clubName}</div>
+          ${renderPlayers(myPlayers)}
+        </div>
+        <div>
+          <div class="expand-team-title">⬜ ${oppName}</div>
+          ${renderPlayers(oppPlayers)}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function toggle(key) {
+  expandedMatch = expandedMatch === key ? null : key;
+  const cards = document.querySelectorAll('.match-card, .match-expand');
+  // Re-render solo el tab actual
+  const league = []; const playoff = [];
+  loadClub(clubId, clubName);
+}
+
+// ── HOME ──
+function showHome() {
+  clubId = null; clubName = null;
+  window.history.pushState({}, '', '/');
+  document.getElementById('app').innerHTML = `
+    <div class="home-box animate">
+      <h1>PRO<span>STATS</span></h1>
+      <p>Estadísticas de EA FC 26 Pro Clubs.<br>Busca tu club por nombre o ID.</p>
+      <div class="home-search">
+        <input id="homeInput" type="text" placeholder="Ej: Goles Voladores o 4155918" onkeydown="if(event.key==='Enter')homeSearch()">
+        <button onclick="homeSearch()">Buscar</button>
+      </div>
+      <div class="quick">
+        Acceso rápido:
+        <a onclick="loadClub('4155918', 'Goles Voladores')">Goles Voladores (4155918)</a>
+      </div>
+    </div>
+  `;
+}
+
+function homeSearch() {
+  const v = document.getElementById('homeInput')?.value.trim();
+  if (v) doSearch(v);
+}
+
+function showLoading(msg) {
+  document.getElementById('app').innerHTML = `<div class="state-box"><div class="spinner"></div><div class="state-text">${msg}</div></div>`;
+}
+
+function showError(msg) {
+  document.getElementById('app').innerHTML = `
+    <div class="state-box">
+      <div class="state-icon">⚠️</div>
+      <div class="state-title">Error</div>
+      <div class="state-text">${msg}</div>
+      <br><button onclick="showHome()" class="btn" style="margin-top:16px">Volver al inicio</button>
+    </div>
+  `;
+}
+</script>
+</body>
+</html>
